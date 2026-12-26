@@ -69,10 +69,10 @@ public final class TransmitterPlacementLogic {
         if (held == null || !Transmitters.isEnabled(held)) {
             return;
         }
-        if (!player.canInteractWithBlock(targetPos, 1.0)) {
+        ServerLevel level = player.level();
+        if (!player.isWithinBlockInteractionRange(targetPos, 1.0) || !level.mayInteract(player, targetPos)) {
             return;
         }
-        ServerLevel level = player.serverLevel();
         TileEntityTransmitter targetTile = Transmitters.tileAt(level, targetPos);
         if (targetTile == null) {
             return;
@@ -84,11 +84,12 @@ public final class TransmitterPlacementLogic {
 
         Direction face = level.isEmptyBlock(targetPos.relative(chosenSide)) ? chosenSide : clickedFace;
         BlockPos placedPos = targetPos.relative(face);
-        if (!level.isEmptyBlock(placedPos) || !player.canInteractWithBlock(placedPos, 1.0)) {
+        if (!level.isEmptyBlock(placedPos) || !player.isWithinBlockInteractionRange(placedPos, 1.0)
+                || !level.mayInteract(player, placedPos)) {
             return;
         }
 
-        Vec3 hitLocation = Vec3.atCenterOf(targetPos).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
+        Vec3 hitLocation = Vec3.atCenterOf(targetPos).add(Vec3.atLowerCornerOf(face.getStep()).scale(0.5));
         BlockHitResult hit = new BlockHitResult(hitLocation, face, targetPos, false);
         BlockPlaceContext context = new BlockPlaceContext(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
 

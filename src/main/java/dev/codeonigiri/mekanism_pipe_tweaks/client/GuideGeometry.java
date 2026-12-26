@@ -59,7 +59,7 @@ public final class GuideGeometry {
 
     public static Direction directionOf(Vec3 axisAligned) {
         for (Direction direction : Direction.values()) {
-            if (axisAligned.dot(Vec3.atLowerCornerOf(direction.getNormal())) > 0.5) {
+            if (axisAligned.dot(Vec3.atLowerCornerOf(direction.getStep())) > 0.5) {
                 return direction;
             }
         }

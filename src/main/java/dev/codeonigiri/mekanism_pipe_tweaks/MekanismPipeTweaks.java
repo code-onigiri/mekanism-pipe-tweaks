@@ -12,7 +12,7 @@ public class MekanismPipeTweaks {
     public static final String MOD_ID = "mekanism_pipe_tweaks";
 
     public MekanismPipeTweaks(ModContainer container) {
-        container.registerConfig(ModConfig.Type.COMMON, MPTConfig.SPEC);
+        container.registerConfig(ModConfig.Type.LOCAL, MPTConfig.SPEC);
         NeoForge.EVENT_BUS.register(new ServerEvents());
     }
 }

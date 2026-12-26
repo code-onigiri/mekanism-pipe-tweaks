@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Client-to-server: place the held transmitter at the grid cell {@code chosenSide} of the
@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 public record PlaceTransmitterPayload(BlockPos targetPos, Direction chosenSide, Direction clickedFace)
         implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<PlaceTransmitterPayload> TYPE =
-            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(MekanismPipeTweaks.MOD_ID, "place_transmitter"));
+            new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(MekanismPipeTweaks.MOD_ID, "place_transmitter"));
 
     public static final StreamCodec<ByteBuf, PlaceTransmitterPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, PlaceTransmitterPayload::targetPos,

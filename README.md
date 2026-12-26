@@ -23,7 +23,7 @@ other Mekanism addons, which are supported automatically:
 
 ## Configuration
 
-The common config file (`config/mekanism_pipe_tweaks-common.toml`) has these keys:
+The local config file (`config/mekanism_pipe_tweaks-local.toml`) has these keys:
 
 | Key | Default | Meaning |
 |-----|---------|---------|

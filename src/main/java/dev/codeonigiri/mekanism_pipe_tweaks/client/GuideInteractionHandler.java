@@ -10,7 +10,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
  * Client-side click handling for the guide.
@@ -56,7 +56,7 @@ public final class GuideInteractionHandler {
             // runs the single placement below.
             event.setCanceled(true);
             event.setSwingHand(true);
-            PacketDistributor.sendToServer(new PlaceTransmitterPayload(
+            ClientPacketDistributor.sendToServer(new PlaceTransmitterPayload(
                     target.pos(), target.cell().side(), target.face()));
             return;
         }
@@ -67,7 +67,7 @@ public final class GuideInteractionHandler {
         }
         cycledThisPress = true;
         event.setSwingHand(true);
-        PacketDistributor.sendToServer(new CycleSidePayload(target.pos(), target.cell().side()));
+        ClientPacketDistributor.sendToServer(new CycleSidePayload(target.pos(), target.cell().side()));
     }
 
     @SubscribeEvent

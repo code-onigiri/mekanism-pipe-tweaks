@@ -5,22 +5,21 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.common.lib.transmitter.ConnectionType;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.client.event.RenderHighlightEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
 public final class GuideRenderer {
     private static final double GRID_OFFSET = 0.002;
@@ -31,10 +30,7 @@ public final class GuideRenderer {
     private static final int HOVERED_ALPHA = 0xFF;
 
     @SubscribeEvent
-    public void onRenderStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-            return;
-        }
+    public void onSubmitCustomGeometry(SubmitCustomGeometryEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         Level level = minecraft.level;
@@ -47,15 +43,18 @@ public final class GuideRenderer {
         if (target == null) {
             return;
         }
+        LevelRenderState levelRenderState = event.getLevelRenderState();
+        if (levelRenderState.cameraRenderState == null) {
+            return;
+        }
 
+        Vec3 camera = levelRenderState.cameraRenderState.pos;
         BlockPos pos = target.pos();
-        Vec3 camera = event.getCamera().getPosition();
         PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
         poseStack.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
 
-        PoseStack.Pose pose = poseStack.last();
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        SubmitNodeCollector collector = event.getSubmitNodeCollector();
         GuideGeometry.Basis basis = GuideGeometry.basis(target.face());
         Vec3 right = basis.right();
         Vec3 up = basis.up();
@@ -65,35 +64,31 @@ public final class GuideRenderer {
         Vec3 gridCentre = blockCentre.add(normal.scale(0.5 + GRID_OFFSET));
         Vec3 iconCentre = blockCentre.add(normal.scale(0.5 + ICON_OFFSET));
 
-        drawGrid(buffers, pose, gridCentre, right, up);
-        drawCellIcons(buffers, pose, level, target, iconCentre, right, up);
+        collector.submitCustomGeometry(poseStack, RenderTypes.debugQuads(),
+                (pose, consumer) -> drawGrid(consumer, pose, gridCentre, right, up));
+        List<CellVisual> cells = cellVisuals(level, target, iconCentre, right, up);
+        for (Identifier icon : GuideTextures.ICONS) {
+            collector.submitCustomGeometry(poseStack, RenderTypes.textSeeThrough(icon),
+                    (pose, consumer) -> drawCellIcons(consumer, pose, icon, cells, right, up));
+        }
 
         poseStack.popPose();
-        flush(buffers);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void onBlockHighlight(RenderHighlightEvent.Block event) {
+    public void onExtractBlockOutline(ExtractBlockOutlineRenderStateEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || minecraft.player == null) {
+        if (minecraft.player == null) {
             return;
         }
         // The guide replaces the vanilla outline; the thin pipe outline (or an unrelated block
         // hit behind it) must not be drawn while the guide target is active.
-        if (GuideTarget.resolve(minecraft.level, minecraft.player) != null) {
+        if (GuideTarget.resolve(event.getLevel(), minecraft.player) != null) {
             event.setCanceled(true);
         }
     }
 
-    private static void flush(MultiBufferSource.BufferSource buffers) {
-        buffers.endBatch(RenderType.guiOverlay());
-        for (ResourceLocation icon : GuideTextures.ICONS) {
-            buffers.endBatch(RenderType.textSeeThrough(icon));
-        }
-    }
-
-    private static void drawGrid(MultiBufferSource buffers, PoseStack.Pose pose, Vec3 centre, Vec3 right, Vec3 up) {
-        VertexConsumer consumer = buffers.getBuffer(RenderType.guiOverlay());
+    private static void drawGrid(VertexConsumer consumer, PoseStack.Pose pose, Vec3 centre, Vec3 right, Vec3 up) {
         int argb = gridArgb();
         for (double line : new double[]{-GuideGeometry.CELL_BOUNDARY, GuideGeometry.CELL_BOUNDARY}) {
             addColoredQuad(consumer, pose, centre, right, up,
@@ -107,16 +102,15 @@ public final class GuideRenderer {
      * Draw data for one cell of the 3x3 face grid. {@code icon} is {@code null} when the cell has
      * nothing to show (placement mode only marks empty neighbouring positions).
      */
-    private record CellVisual(GuideGeometry.Cell cell, ResourceLocation icon, int alpha, Vec3 centre) {
+    private record CellVisual(GuideGeometry.Cell cell, Identifier icon, int alpha, Vec3 centre) {
     }
 
-    private static void drawCellIcons(MultiBufferSource buffers, PoseStack.Pose pose, Level level,
-                                      GuideTarget target, Vec3 iconCentre, Vec3 right, Vec3 up) {
-        for (CellVisual cell : cellVisuals(level, target, iconCentre, right, up)) {
-            if (cell.icon() == null) {
+    private static void drawCellIcons(VertexConsumer consumer, PoseStack.Pose pose, Identifier icon,
+                                      List<CellVisual> cells, Vec3 right, Vec3 up) {
+        for (CellVisual cell : cells) {
+            if (!icon.equals(cell.icon())) {
                 continue;
             }
-            VertexConsumer consumer = buffers.getBuffer(RenderType.textSeeThrough(cell.icon()));
             addTexturedQuad(consumer, pose, cell.centre(), right, up, ICON_HALF, ICON_HALF, 0, 0, 1, 1,
                     (cell.alpha() << 24) | 0xFFFFFF);
         }
@@ -147,7 +141,7 @@ public final class GuideRenderer {
      * While holding a transmitter, only empty neighbouring positions get the connect icon: those
      * are the sides a new transmitter can be placed on.
      */
-    private static ResourceLocation iconFor(Level level, GuideTarget target, Direction side) {
+    private static Identifier iconFor(Level level, GuideTarget target, Direction side) {
         if (target.mode() == GuideTarget.Mode.PLACEMENT) {
             return level.isEmptyBlock(target.pos().relative(side)) ? GuideTextures.CONNECT : null;
         }
@@ -172,8 +166,7 @@ public final class GuideRenderer {
                                        float u, float v, int argb) {
         consumer.addVertex(pose, (float) position.x, (float) position.y, (float) position.z)
                 .setColor(argb)
-                .setUv(u, v)
-                .setLight(LightTexture.FULL_BRIGHT);
+                .setUv(u, v);
     }
 
     private static void addColoredQuad(VertexConsumer consumer, PoseStack.Pose pose, Vec3 centre,
@@ -198,9 +191,9 @@ public final class GuideRenderer {
         float red = 0.2F + 0.2F * wave;
         float green = 0.2F + 0.2F * wave;
         float alpha = 0.55F + 0.2F * wave;
-        int a = Mth.clamp((int) (alpha * 255.0F), 0, 255);
-        int r = Mth.clamp((int) (red * 255.0F), 0, 255);
-        int g = Mth.clamp((int) (green * 255.0F), 0, 255);
+        int a = Math.clamp((int) (alpha * 255.0F), 0, 255);
+        int r = Math.clamp((int) (red * 255.0F), 0, 255);
+        int g = Math.clamp((int) (green * 255.0F), 0, 255);
         return (a << 24) | (r << 16) | (g << 8) | 0xFF;
     }
 }

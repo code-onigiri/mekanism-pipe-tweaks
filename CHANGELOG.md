@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The Minecraft 1.20.1 / Forge build has
 its own changelog on the `1.20.1` branch.
 
+## 0.3.0 — 2026-12-26 (Minecraft 26.4.1 port)
+
+- Port to Minecraft 26.4.1 / NeoForge 26.4.1 / Mekanism 10.8.0.89 with the same behaviour as
+  the 1.21.1 build.
+- The config file is now `config/mekanism_pipe_tweaks-local.toml` (NeoForge 26.4 replaced the
+  `COMMON` config type with `LOCAL`).
+- Rendering moved to the 26.4 `SubmitCustomGeometryEvent` / `ExtractBlockOutlineRenderStateEvent`
+  APIs.
+
 ## 0.3.0 — 2026-11-26
 
 - Restored the GregTech-style placement guide while holding a transmitter item of the same genre as

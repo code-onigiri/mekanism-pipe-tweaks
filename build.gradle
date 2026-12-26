@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.151'
 }
 
 version = mod_version
@@ -10,7 +10,7 @@ base {
     archivesName = mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 
@@ -57,8 +57,8 @@ neoForge {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
-    // Mekanism 10.7.x for Minecraft 1.21.1 (CurseForge file id pinned for reproducibility).
-    implementation 'curse.maven:mekanism-268560:7904058'
+    // Mekanism 10.8.0.89 for Minecraft 26.4.1 (CurseForge file id pinned for reproducibility).
+    implementation 'curse.maven:mekanism-268560:10584303'
 }
 
 tasks.named('processResources', ProcessResources).configure {

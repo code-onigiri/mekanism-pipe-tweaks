@@ -34,10 +34,10 @@ public final class SideCycleLogic {
         if (!Configurators.isCycling(player.getMainHandItem())) {
             return;
         }
-        if (!player.canInteractWithBlock(pos, 1.0)) {
+        ServerLevel level = player.level();
+        if (!player.isWithinBlockInteractionRange(pos, 1.0) || !level.mayInteract(player, pos)) {
             return;
         }
-        ServerLevel level = player.serverLevel();
         TileEntityTransmitter tile = Transmitters.tileAt(level, pos);
         if (tile == null) {
             return;
@@ -55,7 +55,7 @@ public final class SideCycleLogic {
         }
         Transmitters.refresh(tile);
 
-        player.displayClientMessage(MekanismLang.CONNECTION_TYPE.translateColored(EnumColor.GRAY, next), true);
+        player.sendOverlayMessage(MekanismLang.CONNECTION_TYPE.translateColored(EnumColor.GRAY, next));
     }
 
     /**
